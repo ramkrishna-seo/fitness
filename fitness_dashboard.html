@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My Fitness Plan</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f5f5f3;
+    --bg-tertiary: #eeede9;
+    --text: #1a1a18;
+    --text-secondary: #6b6b67;
+    --text-tertiary: #9c9c97;
+    --border: rgba(0,0,0,0.12);
+    --border-strong: rgba(0,0,0,0.22);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --accent: #1a1a18;
+    --accent-fg: #ffffff;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg-secondary: #252523;
+      --bg-tertiary: #2e2e2b;
+      --text: #f0efe9;
+      --text-secondary: #a0a09a;
+      --text-tertiary: #6b6b66;
+      --border: rgba(255,255,255,0.1);
+      --border-strong: rgba(255,255,255,0.2);
+      --accent: #f0efe9;
+      --accent-fg: #1c1c1a;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg-tertiary);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  .app-header {
+    text-align: center;
+    padding: 24px 0 20px;
+    margin-bottom: 16px;
+  }
+  .app-header h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+  .app-header p { font-size: 13px; color: var(--text-tertiary); margin-top: 4px; }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  @media (min-width: 500px) { .stat-grid { grid-template-columns: repeat(4, 1fr); } }
+
+  .stat-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+  }
+  .stat-label { font-size: 11px; color: var(--text-tertiary); margin-bottom: 4px; }
+  .stat-val { font-size: 22px; font-weight: 600; }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .tab {
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-secondary);
+    transition: all 0.15s;
+  }
+  .tab.active { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
+  .tab:hover:not(.active) { background: var(--bg-secondary); }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-tertiary);
+    margin-bottom: 10px;
+    margin-top: 20px;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  .card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .card-title { font-size: 14px; font-weight: 600; }
+  .card-sub { font-size: 12px; color: var(--text-tertiary); font-weight: 400; margin-left: 6px; }
+
+  .badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+  .badge-push  { background: #FAECE7; color: #993C1D; }
+  .badge-legs  { background: #EAF3DE; color: #3B6D11; }
+  .badge-pull  { background: #E6F1FB; color: #185FA5; }
+  .badge-full  { background: #EEEDFE; color: #3C3489; }
+  .badge-rest  { background: var(--bg-secondary); color: var(--text-tertiary); }
+  .badge-train { background: #EAF3DE; color: #3B6D11; }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .row:last-child { border-bottom: none; }
+
+  .checkbox {
+    width: 18px; height: 18px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 5px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .checkbox.done { background: var(--accent); border-color: transparent; }
+  .checkbox.done::after {
+    content: '';
+    display: block;
+    width: 9px; height: 5px;
+    border-left: 2px solid var(--accent-fg);
+    border-bottom: 2px solid var(--accent-fg);
+    transform: rotate(-45deg) translateY(-1px);
+  }
+
+  .row-name { font-size: 13px; flex: 1; }
+  .row-name.done { color: var(--text-tertiary); text-decoration: line-through; }
+  .row-meta { font-size: 12px; color: var(--text-tertiary); flex-shrink: 0; }
+
+  .prog-wrap { height: 4px; background: var(--bg-secondary); border-radius: 4px; margin-top: 10px; overflow: hidden; }
+  .prog-bar { height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.3s; }
+  .prog-text { font-size: 11px; color: var(--text-tertiary); margin-top: 5px; }
+
+  .week-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .week-cell {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 10px 4px;
+    text-align: center;
+    font-size: 11px;
+  }
+  .week-cell.today { border-color: var(--accent); border-width: 1.5px; }
+  .week-cell-day { font-weight: 600; margin-bottom: 4px; font-size: 12px; }
+  .week-cell-type { color: var(--text-tertiary); line-height: 1.3; }
+  .today-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); margin: 5px auto 0; }
+
+  .prog-rule {
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+  }
+
+  .meal-label { font-size: 11px; font-weight: 600; color: var(--text-tertiary); min-width: 72px; padding-top: 1px; }
+  .meal-food { font-size: 13px; flex: 1; }
+
+  .rule-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; margin-top: 5px; }
+
+  .cook-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .cook-note { font-size: 12px; color: #185FA5; background: #E6F1FB; border-radius: 6px; padding: 4px 10px; margin-bottom: 10px; display: inline-block; }
+  .cook-method { margin-bottom: 12px; }
+  .cook-method:last-child { margin-bottom: 0; }
+  .cook-method-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-tertiary); margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
+  .cook-temp { font-size: 11px; background: var(--bg-secondary); color: var(--text-secondary); border-radius: 4px; padding: 2px 7px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+  .cook-step { font-size: 13px; color: var(--text-secondary); padding: 3px 0 3px 12px; position: relative; line-height: 1.5; }
+  .cook-step::before { content: ''; position: absolute; left: 0; top: 10px; width: 5px; height: 1px; background: var(--text-tertiary); }
+  .cook-divider { height: 0.5px; background: var(--border); margin: 10px 0; }
+
+  .reset-btn {
+    margin-top: 24px;
+    width: 100%;
+    padding: 10px;
+    font-size: 13px;
+    color: var(--text-tertiary);
+    background: transparent;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
+  .reset-btn:hover { background: var(--bg-secondary); }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>My Fitness Plan</h1>
+  <p>Track workouts, meals, and daily rules</p>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card"><div class="stat-label">Daily protein</div><div class="stat-val">120g</div></div>
+  <div class="stat-card"><div class="stat-label">Training days</div><div class="stat-val">4/wk</div></div>
+  <div class="stat-card"><div class="stat-label">Workout done</div><div class="stat-val" id="global-pct">0%</div></div>
+  <div class="stat-card"><div class="stat-label">Meals logged</div><div class="stat-val" id="meals-pct">0%</div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('schedule',this)">Schedule</button>
+  <button class="tab" onclick="switchTab('workouts',this)">Workouts</button>
+  <button class="tab" onclick="switchTab('meals',this)">Meals</button>
+  <button class="tab" onclick="switchTab('rules',this)">Rules</button>
+</div>
+
+<div id="panel-schedule" class="panel active">
+  <div class="section-label">This week</div>
+  <div class="week-grid" id="week-grid"></div>
+  <div class="section-label">Progression rule</div>
+  <div class="prog-rule">Hit the top rep range on all sets? Add weight next session. Your last set should always be close to failure. That is how you keep making progress, no matter what.</div>
+</div>
+
+<div id="panel-workouts" class="panel">
+  <div class="section-label">Check off each exercise</div>
+  <div id="workout-cards"></div>
+</div>
+
+<div id="panel-meals" class="panel">
+  <div class="section-label">7-day rotating meal plan</div>
+  <div id="meal-cards"></div>
+</div>
+
+<div id="panel-rules" class="panel">
+  <div class="section-label">Non-negotiable daily rules</div>
+  <div id="rules-list"></div>
+  <div class="section-label">Cooking quick reference</div>
+  <div id="cooking-list"></div>
+</div>
+
+<button class="reset-btn" onclick="resetAll()">Reset all progress</button>
+
+<script>
+const DAYS = ['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
+const DAY_INFO = [
+  {type:'Push',badge:'push'},
+  {type:'Rest',badge:'rest'},
+  {type:'Legs',badge:'legs'},
+  {type:'Rest',badge:'rest'},
+  {type:'Pull',badge:'pull'},
+  {type:'Full Body',badge:'full'},
+  {type:'Rest',badge:'rest'}
+];
+
+const WORKOUTS = [
+  { day:'Saturday', label:'Day 1: Push', badge:'push', exercises:[
+    {name:'Bench press',sets:'3 x 6-10'},
+    {name:'Incline bench press',sets:'3 x 8-12'},
+    {name:'Shoulder press',sets:'3 x 8-12'},
+    {name:'Cable fly',sets:'2 x 12-15'},
+    {name:'Lateral raise',sets:'3 x 12-15'},
+    {name:'Tricep pushdown',sets:'3 x 10-12'},
+  ]},
+  { day:'Monday', label:'Day 2: Legs', badge:'legs', exercises:[
+    {name:'Squat',sets:'4 x 6-10'},
+    {name:'Leg press',sets:'3 x 10-12'},
+    {name:'Romanian deadlift',sets:'3 x 8-12'},
+    {name:'Leg curl',sets:'3 x 10-12'},
+    {name:'Calf raise',sets:'4 x 12-15'},
+  ]},
+  { day:'Wednesday', label:'Day 3: Pull', badge:'pull', exercises:[
+    {name:'Chin-up',sets:'3 x 6-10'},
+    {name:'Lat pulldown',sets:'3 x 8-12'},
+    {name:'T-bar row',sets:'3 x 8-12'},
+    {name:'Seated cable row',sets:'2 x 10-12'},
+    {name:'Face pull',sets:'3 x 12-15'},
+    {name:'Bicep curl',sets:'3 x 10-12'},
+  ]},
+  { day:'Thursday', label:'Day 4: Full Body', badge:'full', exercises:[
+    {name:'Deadlift',sets:'3 x 5-8'},
+    {name:'Incline DB press',sets:'3 x 8-12'},
+    {name:'Lat pulldown',sets:'3 x 8-12'},
+    {name:'Walking lunges',sets:'3 x 10/leg'},
+    {name:'Lateral raise',sets:'3 x 12-15'},
+    {name:'Plank',sets:'3 x 30-60s'},
+    {name:'Hanging leg raise',sets:'3 x 10-15'},
+  ]},
+];
+
+const MEALS = [
+  {day:'Saturday', type:'Training', items:['Breakfast: 3 eggs + whey','Lunch: Chicken + rice','Snack: Chana + egg','Dinner: Paneer']},
+  {day:'Sunday', type:'Rest', items:['Breakfast: 3 eggs','Lunch: Fish + rice','Snack: Yogurt + peanuts','Dinner: 2 eggs + vegetables']},
+  {day:'Monday', type:'Training', items:['Breakfast: Eggs + whey','Lunch: Chicken','Snack: Chana + half scoop whey','Dinner: Paneer']},
+  {day:'Tuesday', type:'Rest', items:['Breakfast: Eggs','Lunch: Soya chunks + rice','Snack: Yogurt','Dinner: Fish']},
+  {day:'Wednesday', type:'Training', items:['Breakfast: Eggs + whey','Lunch: Chicken','Snack: Chana + egg','Dinner: Paneer']},
+  {day:'Thursday', type:'Training (Veg)', items:['Breakfast: Whey + peanuts','Lunch: Soya chunks + rice','Snack: Chana + yogurt','Dinner: Paneer']},
+  {day:'Friday', type:'Rest', items:['Breakfast: Eggs','Lunch: Chicken or fish','Snack: Chana','Dinner: 2 eggs']},
+];
+
+const RULES = [
+  'Protein target: 120g per day, every single day',
+  'Never skip dinner, no matter how late or tired',
+  'Keep boiled eggs and cooked chicken ready at all times',
+  'Stay consistent, not perfect. One bad day does not ruin the plan',
+  'On training days, always eat before or within 1 hour after training',
+];
+
+const COOKING = [
+  {
+    food:'1. Eggs', icon:'🥚',
+    methods:[
+      {label:'Gas — Boiled', steps:['Put eggs in water','Boil for 8-10 mins','Done']},
+      {label:'Gas — Omelette', steps:['3 eggs + salt + onion + chili','Fry with 1 tsp oil']},
+      {label:'Air fryer', temp:'160°C, 10-12 mins', steps:['Place eggs in basket','Cook for 10-12 mins (boiled-style)']},
+    ]
+  },
+  {
+    food:'2. Chicken', icon:'🍗', note:'Most important item, your daily go-to',
+    methods:[
+      {label:'Air fryer (best option)', temp:'180°C, 15-18 mins', steps:['Chicken 150-200g','Add: salt, turmeric, chili, garlic paste, little oil','Mix and marinate 10-15 mins','Cook at 180C for 15-18 mins']},
+      {label:'Gas — simple curry', steps:['Heat 1 tsp oil','Add onion + garlic','Add chicken + spices + little water','Cook 15-20 mins']},
+    ]
+  },
+  {
+    food:'3. Fish', icon:'🐟',
+    methods:[
+      {label:'Air fryer', temp:'180°C, 12-15 mins', steps:['Add salt + turmeric + chili','Cook at 180C for 12-15 mins']},
+      {label:'Gas — fry', steps:['Small amount of oil in pan','Fry both sides 4-5 mins each']},
+    ]
+  },
+  {
+    food:'4. Paneer', icon:'🧀',
+    methods:[
+      {label:'Air fryer', temp:'180°C, 10-12 mins', steps:['Cut into cubes','Add salt + spices','Cook at 180C for 10-12 mins']},
+      {label:'Gas', steps:['Light fry in pan with low oil']},
+    ]
+  },
+  {
+    food:'5. Soya chunks', icon:'🌱', note:'Very high protein, use 2-3 times per week. Gas stove only.',
+    methods:[
+      {label:'Gas only', steps:['Boil for 5-7 mins','Squeeze out the water','Cook with onion + spices']},
+    ]
+  },
+  {
+    food:'6. Chana (chickpeas)', icon:'🥣',
+    methods:[
+      {label:'Gas only', steps:['Soak overnight','Boil for 20-30 mins','Add salt + chili + onion']},
+    ]
+  },
+  {
+    food:'7. Peanuts', icon:'🥜',
+    methods:[
+      {label:'No cooking needed', steps:['Eat raw, OR','Dry roast in pan for 5-7 mins']},
+    ]
+  },
+  {
+    food:'8. Yogurt', icon:'🥛',
+    methods:[
+      {label:'Ready to eat', steps:['No cooking needed']},
+    ]
+  },
+];
+
+const STORAGE_KEY = 'fitness_state_v1';
+let state = { workouts: {}, meals: {} };
+
+function loadState() {
+  try { const s = localStorage.getItem(STORAGE_KEY); if (s) state = JSON.parse(s); } catch(e){}
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){}
+}
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+
+function buildWeekGrid() {
+  const grid = document.getElementById('week-grid');
+  grid.innerHTML = '';
+  const jsDay = new Date().getDay();
+  const todayIdx = [6,0,1,2,3,4,5][jsDay];
+  DAYS.forEach((d, i) => {
+    const info = DAY_INFO[i];
+    const isToday = i === todayIdx;
+    grid.innerHTML += `<div class="week-cell${isToday?' today':''}">
+      <div class="week-cell-day">${d}</div>
+      <div class="week-cell-type">${info.type}</div>
+      ${isToday ? '<div class="today-dot"></div>' : ''}
+    </div>`;
+  });
+}
+
+function buildWorkouts() {
+  const container = document.getElementById('workout-cards');
+  container.innerHTML = '';
+  let totalDone = 0, totalAll = 0;
+  WORKOUTS.forEach((w, wi) => {
+    if (!state.workouts[wi]) state.workouts[wi] = {};
+    const total = w.exercises.length;
+    const done = Object.values(state.workouts[wi]).filter(Boolean).length;
+    totalDone += done; totalAll += total;
+    const pct = Math.round((done / total) * 100);
+    let html = `<div class="card">
+      <div class="card-header">
+        <div><span class="card-title">${w.label}</span><span class="card-sub">${w.day}</span></div>
+        <span class="badge badge-${w.badge}">${w.badge === 'push' ? 'Push' : w.badge === 'legs' ? 'Legs' : w.badge === 'pull' ? 'Pull' : 'Full Body'}</span>
+      </div>`;
+    w.exercises.forEach((ex, ei) => {
+      const isDone = !!state.workouts[wi][ei];
+      html += `<div class="row" onclick="toggleEx(${wi},${ei})" style="cursor:pointer;">
+        <div class="checkbox${isDone?' done':''}"></div>
+        <span class="row-name${isDone?' done':''}">${ex.name}</span>
+        <span class="row-meta">${ex.sets}</span>
+      </div>`;
+    });
+    html += `<div class="prog-wrap"><div class="prog-bar" style="width:${pct}%"></div></div>
+      <div class="prog-text">${done} of ${total} exercises completed</div>
+    </div>`;
+    container.innerHTML += html;
+  });
+  document.getElementById('global-pct').textContent = Math.round((totalDone/totalAll)*100) + '%';
+}
+
+function toggleEx(wi, ei) {
+  if (!state.workouts[wi]) state.workouts[wi] = {};
+  state.workouts[wi][ei] = !state.workouts[wi][ei];
+  saveState();
+  buildWorkouts();
+}
+
+function buildMeals() {
+  const container = document.getElementById('meal-cards');
+  container.innerHTML = '';
+  let totalChecked = 0;
+  const totalMeals = MEALS.reduce((a, m) => a + m.items.length, 0);
+  MEALS.forEach((m, mi) => {
+    if (!state.meals[mi]) state.meals[mi] = {};
+    const isTrain = m.type.toLowerCase().includes('training');
+    const dotColor = isTrain ? '#639922' : '#888780';
+    let html = `<div class="card">
+      <div class="card-header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div style="width:8px;height:8px;border-radius:50%;background:${dotColor};flex-shrink:0;"></div>
+          <span class="card-title">${m.day}</span>
+        </div>
+        <span class="badge ${isTrain ? 'badge-train' : 'badge-rest'}">${m.type}</span>
+      </div>`;
+    m.items.forEach((item, ii) => {
+      const checked = !!state.meals[mi][ii];
+      if (checked) totalChecked++;
+      const parts = item.split(':');
+      html += `<div class="row" onclick="toggleMeal(${mi},${ii})" style="cursor:pointer;">
+        <div class="checkbox${checked?' done':''}"></div>
+        <span class="meal-label">${parts[0]}</span>
+        <span class="meal-food${checked?' done':''}" style="${checked?'text-decoration:line-through;color:var(--text-tertiary);':''}">${parts.slice(1).join(':').trim()}</span>
+      </div>`;
+    });
+    html += '</div>';
+    container.innerHTML += html;
+  });
+  document.getElementById('meals-pct').textContent = Math.round((totalChecked/totalMeals)*100) + '%';
+}
+
+function toggleMeal(mi, ii) {
+  if (!state.meals[mi]) state.meals[mi] = {};
+  state.meals[mi][ii] = !state.meals[mi][ii];
+  saveState();
+  buildMeals();
+}
+
+function buildRules() {
+  document.getElementById('rules-list').innerHTML = RULES.map(r =>
+    `<div class="row"><div class="rule-dot"></div><span class="row-name">${r}</span></div>`
+  ).join('');
+  document.getElementById('cooking-list').innerHTML = COOKING.map(c => {
+    const methodsHtml = c.methods.map((m, i) => {
+      const stepsHtml = m.steps.map(s => `<div class="cook-step">${s}</div>`).join('');
+      const tempBadge = m.temp ? `<span class="cook-temp">${m.temp}</span>` : '';
+      const divider = i < c.methods.length - 1 ? '<div class="cook-divider"></div>' : '';
+      return `<div class="cook-method">
+        <div class="cook-method-label">${m.label}${tempBadge}</div>
+        ${stepsHtml}
+      </div>${divider}`;
+    }).join('');
+    const noteHtml = c.note ? `<div class="cook-note">${c.note}</div>` : '';
+    return `<div class="card">
+      <div class="cook-title">${c.icon} ${c.food}</div>
+      ${noteHtml}
+      ${methodsHtml}
+    </div>`;
+  }).join('');
+}
+
+function resetAll() {
+  if (confirm('Reset all progress? This cannot be undone.')) {
+    state = { workouts: {}, meals: {} };
+    saveState();
+    buildWorkouts();
+    buildMeals();
+  }
+}
+
+loadState();
+buildWeekGrid();
+buildWorkouts();
+buildMeals();
+buildRules();
+</script>
+</body>
+</html>
